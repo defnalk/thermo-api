@@ -1,6 +1,6 @@
 # thermo-api
 
-Open REST API for thermodynamic property calculations — made to check my answers during revising.
+Open REST API for thermodynamic property calculations made to check my answers during revising.
 
 31 endpoints covering equations of state, VLE flash, activity coefficients, transport correlations, reactor kinetics, and separation unit design. Backed by validated solvers with 90%+ test coverage.
 
