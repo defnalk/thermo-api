@@ -16,9 +16,8 @@ dependencies = [
     "pydantic>=2.0",
     "numpy>=1.24",
     "scipy>=1.10",
-    # Local dev paths — update to git+https URLs before deploying to Railway
-    "chemeng-toolkit @ file:///Users/defneertugrul/chemeng-toolkit",
-    "sepflows @ file:///Users/defneertugrul/projects/sepflows",
+    "chemeng-toolkit @ git+https://github.com/defnalk/chemeng-toolkit.git",
+    "sepflows @ git+https://github.com/defnalk/sepflows.git",
 ]
 
 [project.optional-dependencies]
