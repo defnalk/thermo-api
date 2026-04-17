@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from thermo_api.routers import (
     activity,
@@ -14,6 +18,8 @@ from thermo_api.routers import (
     separations,
     transport,
 )
+
+_STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(
     title="Open Thermodynamics API",
@@ -47,3 +53,8 @@ app.include_router(properties.router)
 @app.get("/health", tags=["Health"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/", include_in_schema=False)
+def root() -> FileResponse:
+    return FileResponse(_STATIC / "index.html")

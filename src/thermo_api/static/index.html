@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>thermo-api</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --text2: #8888a0;
+    --accent: #6c8cff;
+    --accent2: #4a6adf;
+    --green: #4ecb71;
+    --red: #ff5c5c;
+    --orange: #ffaa44;
+    --mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    height: 100vh;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+  }
+
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .sidebar-header p {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  .nav-group { padding: 12px 0; }
+
+  .nav-group-label {
+    padding: 4px 20px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text2);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+    background: none;
+    color: var(--text);
+    width: 100%;
+    text-align: left;
+    font-family: var(--sans);
+  }
+
+  .nav-item:hover { background: var(--surface2); }
+  .nav-item.active { background: var(--accent); color: #fff; border-radius: 0; }
+
+  .method-badge {
+    font-size: 9px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 2px 6px;
+    border-radius: 3px;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .method-badge.post { background: rgba(78,203,113,0.15); color: var(--green); }
+  .method-badge.get { background: rgba(108,140,255,0.15); color: var(--accent); }
+  .nav-item.active .method-badge { background: rgba(255,255,255,0.2); color: #fff; }
+
+  /* ---- Main ---- */
+  .main {
+    flex: 1;
+    padding: 40px 48px;
+    max-width: 960px;
+    overflow-y: auto;
+    height: 100vh;
+  }
+
+  .endpoint-title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .endpoint-path {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .endpoint-desc {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+
+  /* ---- Form ---- */
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .form-section h3 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .form-field.full { grid-column: 1 / -1; }
+
+  .form-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+  }
+
+  .form-field label .unit {
+    font-weight: 400;
+    color: #666;
+  }
+
+  .form-field input, .form-field select, .form-field textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .form-field input:focus, .form-field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .form-field textarea {
+    resize: vertical;
+    min-height: 60px;
+  }
+
+  .run-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 10px 28px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: var(--sans);
+  }
+
+  .run-btn:hover { background: var(--accent2); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---- Response ---- */
+  .response-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .response-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .response-header h3 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+  }
+
+  .status-badge {
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .status-badge.ok { background: rgba(78,203,113,0.15); color: var(--green); }
+  .status-badge.err { background: rgba(255,92,92,0.15); color: var(--red); }
+
+  .response-body {
+    padding: 20px;
+  }
+
+  /* ---- Result cards ---- */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .result-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color 0.15s;
+  }
+
+  .result-card:hover { border-color: #3a3a50; }
+
+  .result-card .rc-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .result-card .rc-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .result-card .rc-value.small { font-size: 13px; font-weight: 400; }
+
+  .result-card .rc-unit {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text2);
+    margin-left: 4px;
+  }
+
+  .result-card.wide { grid-column: 1 / -1; }
+
+  /* tag pills */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .tag.phase-vapor { background: rgba(108,140,255,0.15); color: var(--accent); }
+  .tag.phase-liquid { background: rgba(78,203,113,0.15); color: var(--green); }
+  .tag.phase-supercritical { background: rgba(255,170,68,0.15); color: var(--orange); }
+  .tag.converged-true { background: rgba(78,203,113,0.15); color: var(--green); }
+  .tag.converged-false { background: rgba(255,92,92,0.15); color: var(--red); }
+
+  /* array table */
+  .arr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  .arr-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text2);
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .arr-table td {
+    padding: 6px 10px;
+    color: var(--orange);
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+  }
+
+  .arr-table tr:last-child td { border-bottom: none; }
+  .arr-table td.str-val { color: var(--green); }
+  .arr-table td.idx { color: var(--text2); font-size: 10px; }
+
+  /* raw json toggle */
+  .raw-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-size: 12px;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .raw-toggle:hover { color: var(--text); }
+  .raw-toggle .arrow { font-size: 8px; transition: transform 0.2s; display: inline-block; }
+  .raw-toggle.open .arrow { transform: rotate(90deg); }
+
+  .raw-json {
+    display: none;
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+
+  .raw-json.open { display: block; }
+
+  .raw-json .key { color: var(--accent); }
+  .raw-json .str { color: var(--green); }
+  .raw-json .num { color: var(--orange); }
+  .raw-json .bool { color: #c792ea; }
+  .raw-json .null { color: var(--text2); }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 60vh;
+    color: var(--text2);
+    text-align: center;
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .empty-state p { font-size: 13px; }
+
+  .timer { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main" id="main">
+  <div class="empty-state">
+    <div class="icon">&#9883;</div>
+    <h2>thermo-api</h2>
+    <p>Pick an endpoint from the sidebar to get started.</p>
+  </div>
+</main>
+
+<script>
+const ENDPOINTS = [
+  {
+    group: "Equations of State",
+    items: [
+      { method: "POST", path: "/eos/peng-robinson", name: "Peng-Robinson", desc: "Cubic EOS for compressibility, molar volume, and fugacity coefficient. Uses Soave alpha function.",
+        fields: [
+          { name: "T", label: "Temperature", unit: "K", value: "300" },
+          { name: "P", label: "Pressure", unit: "Pa", value: "100000" },
+          { name: "Tc", label: "Critical temp", unit: "K", value: "190.6" },
+          { name: "Pc", label: "Critical pressure", unit: "Pa", value: "4600000" },
+          { name: "omega", label: "Acentric factor", value: "0.011" },
+          { name: "phase", label: "Phase", type: "select", options: ["auto","vapor","liquid"], value: "auto" },
+        ]},
+      { method: "POST", path: "/eos/van-der-waals", name: "Van der Waals", desc: "Simplest cubic EOS. Parameters from critical properties.",
+        fields: [
+          { name: "T", label: "Temperature", unit: "K", value: "300" },
+          { name: "P", label: "Pressure", unit: "Pa", value: "100000" },
+          { name: "Tc", label: "Critical temp", unit: "K", value: "190.6" },
+          { name: "Pc", label: "Critical pressure", unit: "Pa", value: "4600000" },
+          { name: "omega", label: "Acentric factor", value: "0.0" },
+          { name: "phase", label: "Phase", type: "select", options: ["auto","vapor","liquid"], value: "auto" },
+        ]},
+    ]
+  },
+  {
+    group: "Activity Coefficients",
+    items: [
+      { method: "POST", path: "/activity/wilson", name: "Wilson", desc: "Wilson equation for liquid-phase activity coefficients. Requires interaction parameter matrix with diagonal = 1.",
+        fields: [
+          { name: "x", label: "Mole fractions", type: "json", value: "[0.4, 0.6]", full: true },
+          { name: "Lambda", label: "Interaction matrix", type: "json", value: "[[1.0, 0.5], [1.5, 1.0]]", full: true },
+        ]},
+      { method: "POST", path: "/activity/nrtl", name: "NRTL", desc: "Non-Random Two-Liquid model. Requires tau (diagonal=0) and alpha (symmetric) matrices.",
+        fields: [
+          { name: "x", label: "Mole fractions", type: "json", value: "[0.4, 0.6]", full: true },
+          { name: "tau", label: "Tau matrix", type: "json", value: "[[0.0, 1.5], [0.5, 0.0]]", full: true },
+          { name: "alpha", label: "Alpha matrix", type: "json", value: "[[0.0, 0.3], [0.3, 0.0]]", full: true },
+        ]},
+      { method: "POST", path: "/activity/uniquac", name: "UNIQUAC", desc: "Universal Quasi-Chemical model with combinatorial + residual contributions.",
+        fields: [
+          { name: "x", label: "Mole fractions", type: "json", value: "[0.4, 0.6]", full: true },
+          { name: "r", label: "Volume params", type: "json", value: "[2.1055, 1.4311]", full: true },
+          { name: "q", label: "Surface area params", type: "json", value: "[1.972, 1.432]", full: true },
+          { name: "tau", label: "Tau matrix", type: "json", value: "[[1.0, 0.8], [1.3, 1.0]]", full: true },
+          { name: "z", label: "Coordination number", value: "10.0" },
+        ]},
+    ]
+  },
+  {
+    group: "Flash Calculations",
+    items: [
+      { method: "POST", path: "/flash/pt", name: "PT Flash", desc: "Isothermal flash at fixed T and P. Wilson K-values with Rachford-Rice.",
+        fields: [
+          { name: "z", label: "Feed mole fractions", type: "json", value: "[0.5, 0.3, 0.2]", full: true },
+          { name: "T", label: "Temperature", unit: "K", value: "250" },
+          { name: "P", label: "Pressure", unit: "Pa", value: "2000000" },
+          { name: "Tc", label: "Critical temps", type: "json", value: "[190.6, 305.3, 369.8]", full: true },
+          { name: "Pc", label: "Critical pressures", type: "json", value: "[4.6e6, 4.87e6, 4.25e6]", full: true },
+          { name: "omega", label: "Acentric factors", type: "json", value: "[0.011, 0.099, 0.152]", full: true },
+        ]},
+      { method: "POST", path: "/flash/drum", name: "Flash Drum", desc: "Two-phase flash using Antoine/Raoult K-values. Specify components by name.",
+        fields: [
+          { name: "components", label: "Components", type: "json", value: '["methanol", "water"]', full: true },
+          { name: "z", label: "Feed mole fractions", type: "json", value: "[0.5, 0.5]", full: true },
+          { name: "temperature_k", label: "Temperature", unit: "K", value: "350" },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+      { method: "POST", path: "/flash/drum/sensitivity", name: "Flash Sensitivity", desc: "Run flash drum over a range of temperatures.",
+        fields: [
+          { name: "components", label: "Components", type: "json", value: '["methanol", "water"]', full: true },
+          { name: "z", label: "Feed mole fractions", type: "json", value: "[0.5, 0.5]", full: true },
+          { name: "temperatures_k", label: "Temperatures", type: "json", value: "[330, 340, 350, 360, 370]", full: true },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+    ]
+  },
+  {
+    group: "Transport",
+    items: [
+      { method: "POST", path: "/transport/heat-transfer/dittus-boelter", name: "Dittus-Boelter", desc: "Turbulent forced convection in smooth tubes. Nu = 0.023 Re^0.8 Pr^n.",
+        fields: [
+          { name: "Re", label: "Reynolds number", value: "50000" },
+          { name: "Pr", label: "Prandtl number", value: "7.0" },
+          { name: "D", label: "Diameter", unit: "m", value: "0.025" },
+          { name: "k", label: "Conductivity", unit: "W/(m·K)", value: "0.6" },
+          { name: "heating", label: "Heating", type: "select", options: ["true","false"], value: "true" },
+        ]},
+      { method: "POST", path: "/transport/heat-transfer/churchill-bernstein", name: "Churchill-Bernstein", desc: "External crossflow over a cylinder. Valid for all Re.",
+        fields: [
+          { name: "Re", label: "Reynolds number", value: "10000" },
+          { name: "Pr", label: "Prandtl number", value: "0.7" },
+          { name: "D", label: "Cylinder diameter", unit: "m", value: "0.05" },
+          { name: "k", label: "Conductivity", unit: "W/(m·K)", value: "0.026" },
+        ]},
+      { method: "POST", path: "/transport/pressure-drop/darcy-weisbach", name: "Darcy-Weisbach", desc: "Pipe pressure drop from Darcy friction factor.",
+        fields: [
+          { name: "f", label: "Friction factor", value: "0.02" },
+          { name: "L", label: "Pipe length", unit: "m", value: "100" },
+          { name: "D", label: "Pipe diameter", unit: "m", value: "0.05" },
+          { name: "rho", label: "Density", unit: "kg/m³", value: "1000" },
+          { name: "U", label: "Velocity", unit: "m/s", value: "2.0" },
+        ]},
+      { method: "POST", path: "/transport/pressure-drop/ergun", name: "Ergun Equation", desc: "Pressure drop through a packed bed (viscous + inertial).",
+        fields: [
+          { name: "U_s", label: "Superficial velocity", unit: "m/s", value: "0.1" },
+          { name: "mu", label: "Viscosity", unit: "Pa·s", value: "0.001" },
+          { name: "rho", label: "Density", unit: "kg/m³", value: "1000" },
+          { name: "D_p", label: "Particle diameter", unit: "m", value: "0.003" },
+          { name: "L", label: "Bed length", unit: "m", value: "1.0" },
+          { name: "epsilon", label: "Void fraction", value: "0.4" },
+        ]},
+      { method: "POST", path: "/transport/mass-transfer/sherwood", name: "Sherwood", desc: "Mass transfer coefficient for flat plate, cylinder, or sphere.",
+        fields: [
+          { name: "Re", label: "Reynolds number", value: "1000" },
+          { name: "Sc", label: "Schmidt number", value: "1.0" },
+          { name: "D_AB", label: "Diffusivity", unit: "m²/s", value: "1e-5" },
+          { name: "L", label: "Length", unit: "m", value: "0.1" },
+          { name: "geometry", label: "Geometry", type: "select", options: ["flat_plate","cylinder","sphere"], value: "flat_plate" },
+        ]},
+    ]
+  },
+  {
+    group: "Kinetics",
+    items: [
+      { method: "POST", path: "/kinetics/arrhenius-rate", name: "Arrhenius Rate", desc: "Compute k(T) = A exp(-Ea/RT) at one or more temperatures.",
+        fields: [
+          { name: "T", label: "Temperature(s)", type: "json", value: "[300, 400, 500]", full: true },
+          { name: "A", label: "Pre-exponential", value: "1e13" },
+          { name: "Ea", label: "Activation energy", unit: "J/mol", value: "75000" },
+        ]},
+      { method: "POST", path: "/kinetics/arrhenius-fit", name: "Arrhenius Fit", desc: "Fit A and Ea from experimental (T, k) data.",
+        fields: [
+          { name: "T", label: "Temperatures", type: "json", value: "[300, 350, 400, 450, 500]", full: true },
+          { name: "k", label: "Rate constants", type: "json", value: "[0.001, 0.01, 0.05, 0.2, 0.5]", full: true },
+        ]},
+    ]
+  },
+  {
+    group: "Separations",
+    items: [
+      { method: "POST", path: "/separations/mccabe-thiele", name: "McCabe-Thiele", desc: "Binary distillation design by graphical stepping method.",
+        fields: [
+          { name: "alpha", label: "Relative volatility", value: "2.5" },
+          { name: "x_D", label: "Distillate x_D", value: "0.95" },
+          { name: "x_B", label: "Bottoms x_B", value: "0.05" },
+          { name: "x_F", label: "Feed x_F", value: "0.5" },
+          { name: "q", label: "Feed quality", value: "1.0" },
+          { name: "R", label: "Reflux ratio", value: "1.5" },
+        ]},
+      { method: "POST", path: "/separations/kremser/absorber", name: "Kremser Absorber", desc: "Analytical stage count for dilute gas absorption.",
+        fields: [
+          { name: "y_in", label: "Inlet gas y", value: "0.02" },
+          { name: "y_out", label: "Outlet gas y", value: "0.002" },
+          { name: "x_in", label: "Inlet liquid x", value: "0.0" },
+          { name: "m", label: "Equilibrium slope m", value: "1.5" },
+          { name: "L_over_G", label: "L/G ratio", value: "2.0" },
+        ]},
+      { method: "POST", path: "/separations/distillation/shortcut", name: "Shortcut Distillation", desc: "Fenske-Underwood-Gilliland (DSTWU) for multicomponent distillation design.",
+        fields: [
+          { name: "light_key", label: "Light key", value: "methanol" },
+          { name: "heavy_key", label: "Heavy key", value: "water" },
+          { name: "recovery_lk", label: "LK recovery", value: "0.95" },
+          { name: "recovery_hk", label: "HK recovery", value: "0.95" },
+          { name: "feed_flow", label: "Feed flow", unit: "kmol/h", value: "1000" },
+          { name: "z_lk", label: "z (light key)", value: "0.4" },
+          { name: "z_hk", label: "z (heavy key)", value: "0.6" },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+      { method: "POST", path: "/separations/co2-capture", name: "CO\u2082 Capture", desc: "MEA absorber-stripper sizing for post-combustion capture.",
+        fields: [
+          { name: "removal_target", label: "Removal target", value: "0.90" },
+          { name: "inlet_co2_mol_h", label: "Inlet CO\u2082", unit: "mol/h", value: "5000" },
+          { name: "inlet_total_mol_h", label: "Total inlet", unit: "mol/h", value: "50000" },
+          { name: "lean_loading", label: "Lean loading", value: "0.20" },
+          { name: "rich_loading", label: "Rich loading", value: "0.48" },
+        ]},
+      { method: "POST", path: "/separations/asu", name: "Cryogenic ASU", desc: "Linde-Frankl double-column air separation unit sizing.",
+        fields: [
+          { name: "n2_demand_mol_h", label: "N\u2082 demand", unit: "mol/h", value: "10000" },
+          { name: "o2_demand_mol_h", label: "O\u2082 demand", unit: "mol/h", value: "5000" },
+          { name: "n2_purity", label: "N\u2082 purity", value: "0.9999" },
+          { name: "o2_purity", label: "O\u2082 purity", value: "0.9950" },
+          { name: "recover_argon", label: "Recover Ar", type: "select", options: ["false","true"], value: "false" },
+          { name: "hp_pressure_bar", label: "HP pressure", unit: "bar", value: "5.5" },
+        ]},
+    ]
+  },
+  {
+    group: "Properties",
+    items: [
+      { method: "GET", path: "/properties/species", name: "All Species", desc: "List every species in the database with all known properties.", fields: [] },
+      { method: "POST", path: "/properties/antoine", name: "Antoine Pressure", desc: "Saturation pressure from Antoine equation.",
+        fields: [
+          { name: "component", label: "Component", value: "water" },
+          { name: "temperature_k", label: "Temperature", unit: "K", value: "373.15" },
+        ]},
+      { method: "POST", path: "/properties/bubble-point", name: "Bubble Point", desc: "Bubble-point temperature for a liquid mixture at given pressure.",
+        fields: [
+          { name: "components", label: "Components", type: "json", value: '["methanol", "water"]', full: true },
+          { name: "x", label: "Liquid mole fractions", type: "json", value: "[0.5, 0.5]", full: true },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+      { method: "POST", path: "/properties/dew-point", name: "Dew Point", desc: "Dew-point temperature for a vapor mixture at given pressure.",
+        fields: [
+          { name: "components", label: "Components", type: "json", value: '["methanol", "water"]', full: true },
+          { name: "y", label: "Vapor mole fractions", type: "json", value: "[0.5, 0.5]", full: true },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+      { method: "POST", path: "/properties/relative-volatility", name: "Relative Volatility", desc: "Compute alpha_ij = K_i / K_j at given T and P.",
+        fields: [
+          { name: "component", label: "Component", value: "methanol" },
+          { name: "reference", label: "Reference", value: "water" },
+          { name: "temperature_k", label: "Temperature", unit: "K", value: "350" },
+          { name: "pressure_pa", label: "Pressure", unit: "Pa", value: "101325" },
+        ]},
+    ]
+  },
+];
+
+// ---- Render sidebar ----
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  let html = `<div class="sidebar-header"><h1>thermo-api</h1><p>Open Thermodynamics API</p></div>`;
+  ENDPOINTS.forEach(g => {
+    html += `<div class="nav-group"><div class="nav-group-label">${g.group}</div>`;
+    g.items.forEach(ep => {
+      const mc = ep.method.toLowerCase();
+      html += `<button class="nav-item" data-path="${ep.path}" data-method="${ep.method}">
+        <span class="method-badge ${mc}">${ep.method}</span>${ep.name}
+      </button>`;
+    });
+    html += `</div>`;
+  });
+  sb.innerHTML = html;
+
+  sb.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sb.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderEndpoint(btn.dataset.path, btn.dataset.method);
+    });
+  });
+}
+
+// ---- Find endpoint config ----
+function findEndpoint(path) {
+  for (const g of ENDPOINTS) for (const ep of g.items) if (ep.path === path) return ep;
+  return null;
+}
+
+// ---- Render main panel ----
+function renderEndpoint(path, method) {
+  const ep = findEndpoint(path);
+  if (!ep) return;
+  const main = document.getElementById('main');
+
+  let fieldsHtml = '';
+  ep.fields.forEach(f => {
+    const cls = f.full ? 'form-field full' : 'form-field';
+    const unitHtml = f.unit ? ` <span class="unit">[${f.unit}]</span>` : '';
+
+    if (f.type === 'select') {
+      const opts = f.options.map(o => `<option value="${o}" ${o===f.value?'selected':''}>${o}</option>`).join('');
+      fieldsHtml += `<div class="${cls}"><label>${f.label}${unitHtml}</label><select id="f-${f.name}">${opts}</select></div>`;
+    } else if (f.type === 'json') {
+      fieldsHtml += `<div class="${cls}"><label>${f.label}${unitHtml}</label><textarea id="f-${f.name}" spellcheck="false">${f.value}</textarea></div>`;
+    } else {
+      fieldsHtml += `<div class="${cls}"><label>${f.label}${unitHtml}</label><input id="f-${f.name}" value="${f.value}" spellcheck="false"></div>`;
+    }
+  });
+
+  const formSection = ep.fields.length > 0
+    ? `<div class="form-section"><h3>Parameters</h3><div class="form-grid">${fieldsHtml}</div><button class="run-btn" id="run-btn">Run &#8594;</button></div>`
+    : `<div class="form-section"><h3>No parameters</h3><button class="run-btn" id="run-btn">Run &#8594;</button></div>`;
+
+  main.innerHTML = `
+    <div class="endpoint-title">${ep.name}</div>
+    <div class="endpoint-path">${ep.method} ${ep.path}</div>
+    <div class="endpoint-desc">${ep.desc}</div>
+    ${formSection}
+    <div class="response-section" id="response" style="display:none">
+      <div class="response-header">
+        <h3>Response</h3>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="timer" id="timer"></span>
+          <span class="status-badge" id="status-badge"></span>
+        </div>
+      </div>
+      <div class="response-body" id="response-body"></div>
+    </div>
+    <div id="copy-toast" style="display:none;position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:6px;font-size:12px;z-index:99">Copied to clipboard</div>`;
+
+  document.getElementById('run-btn').addEventListener('click', () => runRequest(ep));
+}
+
+// ---- Build request body ----
+function buildBody(ep) {
+  const body = {};
+  ep.fields.forEach(f => {
+    const el = document.getElementById(`f-${f.name}`);
+    if (!el) return;
+    const raw = el.value.trim();
+    if (f.type === 'json') {
+      body[f.name] = JSON.parse(raw);
+    } else if (f.type === 'select') {
+      if (raw === 'true') body[f.name] = true;
+      else if (raw === 'false') body[f.name] = false;
+      else body[f.name] = raw;
+    } else {
+      body[f.name] = isNaN(Number(raw)) ? raw : Number(raw);
+    }
+  });
+  return body;
+}
+
+// ---- Unit hints for known fields ----
+const UNITS = {
+  Z: '', molar_volume: 'm\u00b3/mol', fugacity_coeff: '', phase: '',
+  vapor_fraction: '', vapour_fraction: '', liquid_fraction: '',
+  h: 'W/(m\u00b2\u00b7K)', kc: 'm/s', delta_P: 'Pa',
+  temperature_k: 'K', pressure_pa: 'Pa', saturation_pressure_pa: 'Pa',
+  N: 'stages', n_stages: 'stages', feed_stage: '', absorption_factor: '', recovery: '',
+  r_min: '', r_actual: '', n_min: 'stages', n_actual: 'stages', n_feed: '',
+  alpha_lk_hk: '', alpha: '', A: '', Ea: 'J/mol',
+  A_uncertainty: '', Ea_uncertainty: 'J/mol', r_squared: '',
+  co2_captured_mol_h: 'mol/h', solvent_circulation_mol_h: 'mol/h',
+  reboiler_duty_kw: 'kW', lean_rich_hx_duty_kw: 'kW', absorber_height_m: 'm',
+  compression_power_kw: 'kW', air_feed_mol_h: 'mol/h',
+  n2_flow_mol_h: 'mol/h', o2_flow_mol_h: 'mol/h', ar_flow_mol_h: 'mol/h',
+  hp_column_stages: 'stages', lp_column_stages: 'stages',
+  hp_column_pressure_bar: 'bar', lp_column_pressure_bar: 'bar',
+  iterations: '',
+};
+
+// ---- Format numbers nicely ----
+function fmtNum(v) {
+  if (typeof v !== 'number') return String(v);
+  if (Number.isInteger(v)) return v.toLocaleString();
+  const abs = Math.abs(v);
+  if (abs === 0) return '0';
+  if (abs < 0.001 || abs >= 1e7) return v.toExponential(4);
+  if (abs < 1) return v.toPrecision(4);
+  return v.toLocaleString(undefined, {maximumFractionDigits: 6});
+}
+
+// ---- Pretty label from snake_case key ----
+function prettyKey(k) {
+  return k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+          .replace(/Pa$/, '(Pa)').replace(/Kw$/, '(kW)').replace(/Mol H$/, '(mol/h)');
+}
+
+// ---- Syntax highlight JSON ----
+function highlightJson(json) {
+  const s = JSON.stringify(json, null, 2);
+  return s.replace(/("(?:\\.|[^"\\])*")\s*:/g, '<span class="key">$1</span>:')
+           .replace(/:\s*("(?:\\.|[^"\\])*")/g, ': <span class="str">$1</span>')
+           .replace(/:\s*(-?\d+\.?\d*(?:e[+-]?\d+)?)/gi, ': <span class="num">$1</span>')
+           .replace(/:\s*(true|false)/g, ': <span class="bool">$1</span>')
+           .replace(/:\s*(null)/g, ': <span class="null">$1</span>')
+           .replace(/(?<=\[|,\s*)(-?\d+\.?\d*(?:e[+-]?\d+)?)/gi, '<span class="num">$1</span>')
+           .replace(/(?<=\[|,\s*)("(?:\\.|[^"\\])*")/g, '<span class="str">$1</span>');
+}
+
+// ---- Build a tag pill ----
+function tagHtml(key, val) {
+  if (key === 'phase') return `<span class="tag phase-${val}">${val}</span>`;
+  if (key === 'converged') return `<span class="tag converged-${val}">${val ? 'converged' : 'not converged'}</span>`;
+  return '';
+}
+
+// ---- Render array as table ----
+function arrTableHtml(key, arr, labels) {
+  if (!arr || arr.length === 0) return '';
+  let html = '<table class="arr-table">';
+  if (labels && labels.length === arr.length) {
+    html += '<tr><th>Component</th><th>' + prettyKey(key) + '</th></tr>';
+    arr.forEach((v, i) => {
+      html += `<tr><td class="str-val">${labels[i]}</td><td>${fmtNum(v)}</td></tr>`;
+    });
+  } else {
+    html += '<tr><th>#</th><th>' + prettyKey(key) + '</th></tr>';
+    arr.forEach((v, i) => {
+      html += `<tr><td class="idx">${i}</td><td>${typeof v === 'string' ? '<span style="color:var(--green)">' + v + '</span>' : fmtNum(v)}</td></tr>`;
+    });
+  }
+  html += '</table>';
+  return html;
+}
+
+// ---- Render structured results ----
+function renderResult(json) {
+  // If it's an array (e.g. species list, sensitivity), render as table
+  if (Array.isArray(json)) {
+    if (json.length === 0) return '<div style="color:var(--text2)">Empty result</div>';
+    // Array of objects: render a summary table
+    const keys = Object.keys(json[0]).slice(0, 8);
+    let html = '<div style="overflow-x:auto"><table class="arr-table"><tr>';
+    keys.forEach(k => { html += `<th>${prettyKey(k)}</th>`; });
+    html += '</tr>';
+    json.forEach(row => {
+      html += '<tr>';
+      keys.forEach(k => {
+        const v = row[k];
+        const cls = typeof v === 'string' ? 'str-val' : '';
+        html += `<td class="${cls}">${typeof v === 'number' ? fmtNum(v) : (v === null ? '-' : v)}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</table></div>';
+    return html;
+  }
+
+  // If it's an error
+  if (json.detail) {
+    return `<div class="result-grid"><div class="result-card wide"><div class="rc-label">Error</div><div class="rc-value small" style="color:var(--red)">${json.detail}</div></div></div>`;
+  }
+
+  // Extract labels (components) for array alignment
+  const labels = json.components || null;
+
+  // Separate fields into: tags, scalars, arrays, nested objects
+  const tags = [];
+  const scalars = [];
+  const arrays = [];
+  const nested = [];
+
+  for (const [k, v] of Object.entries(json)) {
+    if (k === 'components') continue; // used as labels, not displayed as card
+    if ((k === 'phase' || k === 'converged') && !Array.isArray(v)) { tags.push([k, v]); continue; }
+    if (v !== null && typeof v === 'object' && !Array.isArray(v)) { nested.push([k, v]); continue; }
+    if (Array.isArray(v)) { arrays.push([k, v]); continue; }
+    scalars.push([k, v]);
+  }
+
+  let html = '';
+
+  // Tag pills row
+  if (tags.length > 0) {
+    html += '<div style="display:flex;gap:8px;margin-bottom:16px">';
+    tags.forEach(([k, v]) => { html += tagHtml(k, v); });
+    html += '</div>';
+  }
+
+  // Scalar cards grid
+  if (scalars.length > 0) {
+    html += '<div class="result-grid">';
+    scalars.forEach(([k, v]) => {
+      const unit = UNITS[k] || '';
+      const unitHtml = unit ? `<span class="rc-unit">${unit}</span>` : '';
+      const display = typeof v === 'number' ? fmtNum(v) : String(v);
+      html += `<div class="result-card"><div class="rc-label">${prettyKey(k)}</div><div class="rc-value">${display}${unitHtml}</div></div>`;
+    });
+    html += '</div>';
+  }
+
+  // Arrays as tables
+  if (arrays.length > 0) {
+    // Group composition arrays side by side
+    const compArrays = arrays.filter(([k]) => ['x','y','K','k_values','gamma','k','all_Z_roots','x_stages','y_stages'].includes(k));
+    const otherArrays = arrays.filter(([k]) => !['x','y','K','k_values','gamma','k','all_Z_roots','x_stages','y_stages'].includes(k));
+
+    if (compArrays.length > 0) {
+      // Merge composition arrays into one table
+      html += '<div class="result-card wide" style="grid-column:1/-1;margin-bottom:12px"><div class="rc-label">Compositions &amp; Equilibrium</div>';
+      html += '<table class="arr-table"><tr>';
+      if (labels) html += '<th>Component</th>';
+      else html += '<th>#</th>';
+      compArrays.forEach(([k]) => { html += `<th>${prettyKey(k)}</th>`; });
+      html += '</tr>';
+      const n = compArrays[0][1].length;
+      for (let i = 0; i < n; i++) {
+        html += '<tr>';
+        if (labels) html += `<td class="str-val">${labels[i] || i}</td>`;
+        else html += `<td class="idx">${i}</td>`;
+        compArrays.forEach(([, arr]) => { html += `<td>${fmtNum(arr[i])}</td>`; });
+        html += '</tr>';
+      }
+      html += '</table></div>';
+    }
+
+    otherArrays.forEach(([k, arr]) => {
+      html += `<div class="result-card wide" style="margin-bottom:12px"><div class="rc-label">${prettyKey(k)}</div>${arrTableHtml(k, arr, labels)}</div>`;
+    });
+  }
+
+  // Nested objects (like "flash" in PH flash response)
+  nested.forEach(([k, obj]) => {
+    html += `<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text2);margin-bottom:12px">${prettyKey(k)}</div>`;
+    html += renderResult(obj);
+    html += '</div>';
+  });
+
+  return html;
+}
+
+// ---- Run request ----
+async function runRequest(ep) {
+  const btn = document.getElementById('run-btn');
+  const resp = document.getElementById('response');
+  const body_ = document.getElementById('response-body');
+  const badge = document.getElementById('status-badge');
+  const timer = document.getElementById('timer');
+
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  resp.style.display = 'block';
+  body_.innerHTML = '<div style="color:var(--text2);padding:20px">Computing...</div>';
+  badge.textContent = '';
+  timer.textContent = '';
+
+  const t0 = performance.now();
+  try {
+    const opts = ep.method === 'GET'
+      ? { method: 'GET' }
+      : { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(buildBody(ep)) };
+
+    const r = await fetch(ep.path, opts);
+    const ms = Math.round(performance.now() - t0);
+    const json = await r.json();
+
+    timer.textContent = `${ms}ms`;
+    badge.textContent = `${r.status} ${r.statusText}`;
+    badge.className = r.ok ? 'status-badge ok' : 'status-badge err';
+
+    let html = renderResult(json);
+
+    // Raw JSON toggle
+    const rawId = 'raw-' + Date.now();
+    html += `<button class="raw-toggle" onclick="const el=document.getElementById('${rawId}');el.classList.toggle('open');this.classList.toggle('open')"><span class="arrow">&#9654;</span> Raw JSON</button>`;
+    html += `<div class="raw-json" id="${rawId}">${highlightJson(json)}</div>`;
+
+    body_.innerHTML = html;
+  } catch (e) {
+    const ms = Math.round(performance.now() - t0);
+    timer.textContent = `${ms}ms`;
+    badge.textContent = 'ERROR';
+    badge.className = 'status-badge err';
+    body_.innerHTML = `<div style="color:var(--red);padding:8px">${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'Run &#8594;';
+}
+
+renderSidebar();
+</script>
+</body>
+</html>
